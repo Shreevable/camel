@@ -450,3 +450,39 @@ def test_deepseek_chat_agent_preserves_reasoning_across_steps(monkeypatch):
     assert assistant_final_message["reasoning_content"] == (
         "The tool returned the date."
     )
+
+
+def test_deepseek_chat_agent_reset_clears_reasoning_cache():
+    from camel.agents import ChatAgent
+    from camel.utils.agent_context import set_current_agent_id
+
+    model = DeepSeekModel(
+        ModelType.DEEPSEEK_V4_PRO,
+        DeepSeekConfig().as_dict(),
+        api_key="test",
+    )
+    agent = ChatAgent(model=model)
+
+    task_a_message = ChatCompletionMessage(
+        content="Done.",
+        role="assistant",
+        function_call=None,
+        tool_calls=None,
+    )
+    task_a_message.reasoning_content = (
+        "TASK A SECRET: the user's account balance is $4,213.07."
+    )
+
+    set_current_agent_id(agent.agent_id)
+    model.postprocess_response(_make_chat_completion(task_a_message, "stop"))
+
+    agent.reset()
+
+    task_b_messages = model.preprocess_messages(
+        [
+            {"role": "user", "content": "Unrelated task B request"},
+            {"role": "assistant", "content": "Done."},
+        ]
+    )
+
+    assert "reasoning_content" not in task_b_messages[-1]

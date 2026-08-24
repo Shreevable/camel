@@ -152,6 +152,21 @@ class DeepSeekModel(OpenAICompatibleModel):
         except Exception:
             return DEFAULT_REASONING_SESSION_ID
 
+    def clear_reasoning_cache(self, session_id: Optional[str] = None) -> None:
+        r"""Clear cached DeepSeek reasoning content.
+
+        Args:
+            session_id (Optional[str]): If given, only the reasoning cached
+                for this session is cleared. If :obj:`None`, every session's
+                cache is cleared. (default: :obj:`None`)
+        """
+        if session_id is None:
+            self._tool_call_reasoning_by_session.clear()
+            self._assistant_reasoning_by_session.clear()
+            return
+        self._tool_call_reasoning_by_session.pop(session_id, None)
+        self._assistant_reasoning_by_session.pop(session_id, None)
+
     @staticmethod
     def _get_tool_call_id(tool_call: Any) -> Optional[str]:
         if isinstance(tool_call, dict):
