@@ -662,6 +662,12 @@ class ChatAgent(BaseAgent):
         self._tool_output_history.clear()
         for terminator in self.response_terminators:
             terminator.reset()
+        # Model backends may cache per-agent-session state (e.g. DeepSeek's
+        # reasoning_content cache); that state must not survive a reset
+        # since a reused/pooled agent keeps the same agent_id.
+        for model in self.model_backend.models:
+            if hasattr(model, 'clear_reasoning_cache'):
+                model.clear_reasoning_cache(self.agent_id)
 
     def _update_token_cache(
         self,
